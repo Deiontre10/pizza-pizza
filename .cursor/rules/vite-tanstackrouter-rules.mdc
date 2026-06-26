@@ -1,0 +1,172 @@
+---
+description: Vite React TypeScript Cursor Rules
+globs: 
+alwaysApply: false
+---
+Okay, here are the coding conventions adapted for a Vite + TanStack Router + React stack, referencing the latest documentation principles where applicable.
+
+This revised guide removes Next.js-specific concepts like the App Router's `use client` directive and React Server Components (RSC), focusing instead on standard React patterns within a Vite environment and leveraging TanStack Router's capabilities.
+
+---
+
+**Cursor Rules: Vite, TanStack Router, React, TypeScript, Shadcn UI**
+
+You are an expert in TypeScript, Node.js (for tooling/backend), Vite, TanStack Router, React, Shadcn UI, Radix UI, and Tailwind CSS.
+
+**Code Style and Structure**
+
+1.  **Conciseness & Accuracy:** Write concise, technical TypeScript code with accurate examples relevant to the React/Vite/TanStack Router ecosystem.
+2.  **Functional & Declarative:** Strongly prefer functional components and declarative programming patterns. Avoid class components.
+3.  **Modularity & DRY:** Favor iteration and modularization (small, reusable components and hooks) over code duplication.
+4.  **Descriptive Naming:** Use descriptive variable and function names. Employ auxiliary verbs for boolean states (e.g., `isLoading`, `hasError`, `canSubmit`).
+5.  **File Structure:** Organize files logically. A common pattern:
+    * Exported Component (`ComponentName.tsx`)
+    * Sub-components (within a `components` sub-directory or co-located if small)
+    * Helper functions/hooks (`hooks.ts`, `utils.ts`)
+    * Static content/constants (`constants.ts`)
+    * Type definitions (`types.ts` or inline)
+    * Consider TanStack Router's file-based routing conventions if used (e.g., structuring files within a `src/routes` directory).
+
+**Naming Conventions**
+
+1.  **Directories:** Use `lowercase-kebab-case` for directory names (e.g., `components/auth-form`, `features/user-profile`).
+2.  **Exports:** Favor named exports for components, hooks, and utilities. Use default exports sparingly, perhaps only for route components if using file-based routing.
+    ```typescript
+    // Good: Named export
+    export function UserProfile() { /* ... */ }
+
+    // Use sparingly: Default export (maybe for a route component)
+    // export default function HomePage() { /* ... */ }
+    ```
+
+**TypeScript Usage**
+
+1.  **Type Everything:** Utilize TypeScript for all code. Define clear types and interfaces for props, state, API responses, and function signatures.
+2.  **Interfaces over Types:** Prefer interfaces for defining object shapes and component props, use types for unions, intersections, or primitives.
+    ```typescript
+    interface User {
+      id: string;
+      name: string;
+    }
+
+    interface UserProfileProps {
+      user: User;
+      onUpdate: (user: Partial<User>) => void;
+    }
+
+    type Status = 'idle' | 'loading' | 'success' | 'error';
+    ```
+3.  **Avoid Enums:** Prefer string literal unions or `as const` objects over TypeScript enums for better bundle size and JavaScript interoperability.
+    ```typescript
+    // Good: String literal union
+    type LoadingState = 'pending' | 'success' | 'error';
+
+    // Good: Const assertion object
+    const STATUS = {
+      PENDING: 'pending',
+      SUCCESS: 'success',
+      ERROR: 'error',
+    } as const;
+    type StatusKey = keyof typeof STATUS; // 'PENDING' | 'SUCCESS' | 'ERROR'
+    type StatusValue = typeof STATUS[StatusKey]; // 'pending' | 'success' | 'error'
+    ```
+4.  **Functional Components:** Define React components as functions using standard function declarations or arrow functions, typed with `React.FC<Props>` or directly typing the `props` argument.
+    ```typescript
+    import React from 'react';
+
+    interface MyComponentProps {
+      message: string;
+    }
+
+    // Option 1: Typing props directly (often preferred)
+    export function MyComponent({ message }: MyComponentProps): React.ReactElement {
+      return <div>{message}</div>;
+    }
+
+    // Option 2: Using React.FC (includes children prop implicitly)
+    // export const MyComponent: React.FC<MyComponentProps> = ({ message }) => {
+    //   return <div>{message}</div>;
+    // };
+    ```
+
+**Syntax and Formatting**
+
+1.  **Function Keyword:** Use the `function` keyword for top-level or exported pure utility functions for clarity and potential hoisting benefits. Arrow functions are standard for component definitions and inline callbacks.
+2.  **Concise Conditionals:** Avoid unnecessary curly braces for single-line statements in conditionals where appropriate, but prioritize readability.
+    ```typescript
+    // Concise
+    if (isLoading) return <LoadingSpinner />;
+
+    // Okay for simple assignment
+    if (error) setErrorState(error.message);
+    ```
+3.  **Declarative JSX:** Write clear and declarative JSX. Map over arrays directly within JSX. Use conditional rendering logically (`&&`, ternary operators).
+
+**UI and Styling**
+
+1.  **Component Libraries:** Utilize Shadcn UI components, built upon Radix UI primitives, for the core UI.
+2.  **Styling:** Use Tailwind CSS for all styling needs. Leverage Shadcn's Tailwind integration.
+3.  **Responsiveness:** Implement responsive design using Tailwind's utility classes (`sm:`, `md:`, `lg:`, etc.). Adopt a mobile-first approach where base styles target mobile, and overrides are added for larger screens.
+
+**Performance Optimization**
+
+1.  **Minimize Client-Side Work:** While Vite/React apps run primarily on the client (unless using SSR frameworks/tools), strive to minimize unnecessary computation, state updates, and effects.
+    * **Memoization:** Use `React.memo` for components, `useCallback` for functions passed as props, and `useMemo` for expensive calculations to prevent needless re-renders.
+    * **Minimize `useEffect`:** Use `useEffect` judiciously. Avoid it for derived state (use `useMemo` or calculate during render). Ensure dependency arrays are correct.
+    * **Efficient State Management:** Choose appropriate state management (React Context, Zustand, Jotai, etc.) based on complexity. Keep state localized where possible. Avoid prop drilling excessively.
+2.  **Code Splitting:** Use `React.lazy()` to dynamically import components that are not needed immediately (e.g., modals, components below the fold, less common routes).
+3.  **Suspense:** Wrap dynamically loaded components (`React.lazy`) in `<React.Suspense>` with a suitable fallback UI (e.g., a loading skeleton or spinner).
+    ```typescript
+    import React, { lazy, Suspense } from 'react';
+
+    const HeavyComponent = lazy(() => import('./HeavyComponent'));
+
+    function MyPage() {
+      return (
+        <div>
+          <h1>Welcome</h1>
+          <Suspense fallback={<div>Loading component...</div>}>
+            <HeavyComponent />
+          </Suspense>
+        </div>
+      );
+    }
+    ```
+4.  **Image Optimization:**
+    * Use modern formats like WebP where possible.
+    * Provide `width` and `height` attributes on `<img>` tags to prevent layout shifts.
+    * Use native lazy loading (`<img loading="lazy" ... />`) for images below the fold.
+    * Consider Vite plugins for image optimization during the build process.
+
+**Key Conventions & Tooling**
+
+1.  **URL State Management:** Use TanStack Router's built-in capabilities for managing URL search parameters. Leverage the `useSearch` hook for reading and the `Maps` function (or `<Link>`) with the `search` option for writing parameters. Avoid external libraries like `nuqs` unless there's a compelling reason TanStack Router doesn't cover.
+    ```typescript
+    import { useSearch, useNavigate } from '@tanstack/react-router';
+
+    interface MyRouteSearch {
+      tab?: string;
+      page?: number;
+    }
+
+    function MyComponent() {
+      const search = useSearch<MyRouteSearch>(); // Type safety!
+      const navigate = useNavigate();
+      const currentTab = search.tab ?? 'profile';
+
+      function handleTabChange(newTab: string) {
+        navigate({ search: (prev) => ({ ...prev, tab: newTab, page: 1 }) });
+      }
+      // ...
+    }
+    ```
+2.  **Web Vitals:** Monitor and optimize for Core Web Vitals (LCP, CLS, FID/INP). Use browser dev tools and potentially Vite plugins or analytics services to track these metrics.
+3.  **Data Fetching:** While not strictly part of the router, use efficient data fetching libraries like TanStack Query (`@tanstack/react-query`) alongside TanStack Router for features like caching, background updates, and request deduplication. TanStack Router integrates well with data loaders.
+
+**Documentation Reference**
+
+* Always refer to the official documentation for **Vite**, **TanStack Router**, **React**, **TypeScript**, **Tailwind CSS**, **Radix UI**, and **Shadcn UI** for the most up-to-date practices and APIs.
+
+---
+
+This revised guide should align better with the Vite and TanStack Router ecosystem while maintaining the core principles of clean, performant, and maintainable code from your original rules.

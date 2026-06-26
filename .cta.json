@@ -1,0 +1,13 @@
+{
+  "framework": "react",
+  "projectName": "my-app",
+  "mode": "file-router",
+  "typescript": true,
+  "tailwind": true,
+  "packageManager": "bun",
+  "toolchain": "oxc",
+  "variableValues": {},
+  "git": true,
+  "version": 1,
+  "existingAddOns": []
+}

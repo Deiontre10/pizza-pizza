@@ -1,0 +1,160 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# .cursor/rules/honojs.mdc
+
+description: Hono.js best practices for building efficient APIs, middleware, and server logic.
+# Adjust the glob pattern to match where your Hono code resides.
+# Examples:
+# - src/server/**/*.ts        (Hono code in src/server)
+# - api/**/*.ts             (Hono code in a root api folder)
+# - packages/api/**/*.ts    (Monorepo structure)
+globs:
+  - src/server/**/*.ts # <-- Adjust this path!
+  - api/**/*.ts        # <-- Or this path!
+
+rules:
+  - id: hono-middleware
+    level: advice
+    message: |
+      **Use Middleware:** Employ middleware for cross-cutting concerns like authentication, logging, validation, CORS, and rate limiting. Hono's middleware system is lightweight and powerful.
+      ```typescript
+      // Example: Simple logger middleware
+      app.use('*', async (c, next) => {
+        console.log(`[${c.req.method}] ${c.req.url}`);
+        await next();
+      });
+
+      // Example: Using built-in middleware
+      import { cors } from 'hono/cors';
+      app.use('/api/*', cors());
+      ```
+
+  - id: hono-route-handlers
+    level: style
+    message: |
+      **Standard Route Handlers:** Implement route handlers using Hono's standard methods (`.get()`, `.post()`, `.put()`, `.delete()`, etc.) attached to your Hono instance or router.
+      ```typescript
+      app.get('/users/:id', (c) => {
+        const id = c.req.param('id');
+        // ... fetch user logic
+        return c.json({ id, name: 'Example User' });
+      });
+      ```
+
+  - id: hono-env-vars
+    level: advice
+    message: |
+      **Environment Variables:** Access environment variables via the context object (`c.env`). Hono abstracts the underlying environment (Node.js `process.env`, Cloudflare Workers bindings, Deno, Bun). Ensure variables are correctly configured in your deployment environment or `.env` files (using tools like `dotenv` for Node.js development).
+      ```typescript
+      // Accessing an env variable (e.g., API_KEY)
+      const apiKey = c.env.API_KEY;
+      if (!apiKey) {
+        return c.text('API Key not configured', 500);
+      }
+      ```
+
+  - id: hono-modular-routes
+    level: style
+    message: |
+      **Modular Routes:** Structure routes modularly using `app.route()` to nest routers or group related endpoints. This improves maintainability, especially for larger applications.
+      ```typescript
+      // routes/users.ts
+      import { Hono } from 'hono';
+      const users = new Hono();
+      users.get('/', (c) => c.json([])); // GET /users
+      users.post('/', (c) => c.json({ message: 'created' }, 201)); // POST /users
+      export default users;
+
+      // server.ts (or app.ts)
+      import users from './routes/users';
+      app.route('/users', users);
+      ```
+
+  - id: hono-error-handling
+    level: advice
+    message: |
+      **Global Error Handling:** Implement global error handling using `app.onError()` to catch unhandled errors in your handlers and middleware, providing consistent error responses.
+      ```typescript
+      app.onError((err, c) => {
+        console.error('Unhandled Error:', err);
+        // Provide a user-friendly error response
+        return c.json({ error: 'Internal Server Error', message: err.message }, 500);
+      });
+      ```
+
+  - id: hono-response-handling
+    level: style
+    message: |
+      **Response Helpers:** Use Hono's context response helpers (`c.json()`, `c.text()`, `c.html()`, `c.redirect()`, `c.body()`, `c.newResponse()`) for clear and concise response generation. Set status codes appropriately.
+      ```typescript
+      app.get('/data', (c) => c.json({ data: 'some data' }));
+      app.get('/health', (c) => c.text('OK'));
+      app.get('/old-path', (c) => c.redirect('/new-path', 301));
+      ```
+
+  - id: hono-caching
+    level: advice
+    message: |
+      **Leverage Caching:** Utilize HTTP caching headers (`Cache-Control`, `ETag`) via `c.header()` for cachable responses. For runtime caching, consider environment-specific solutions (e.g., Cloudflare KV/Cache API, Redis/memory cache for Node.js) accessed via `c.env` or custom context.
+      ```typescript
+      // Setting Cache-Control header
+      app.get('/static-data', (c) => {
+        c.header('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+        return c.json({ content: '...' });
+      });
+      ```
+
+  - id: hono-validation
+    level: advice
+    message: |
+      **Input Validation:** Use Hono's validation middleware (e.g., `hono/validator` or integrations like `@hono/zod-validator`) to validate request parameters, query strings, headers, and JSON bodies. This ensures data integrity and security early in the request lifecycle.
+      ```typescript
+      import { zValidator } from '@hono/zod-validator';
+      import { z } from 'zod';
+
+      const schema = z.object({
+        name: z.string(),
+        age: z.number().positive(),
+      });
+
+      app.post('/items', zValidator('json', schema), (c) => {
+        const data = c.req.valid('json'); // Typed and validated data
+        // ... process data
+        return c.json({ success: true, data });
+      });
+      ```
+
+  - id: hono-typing
+    level: advice
+    message: |
+      **Leverage TypeScript:** Take full advantage of Hono's strong TypeScript support. Define types for your context bindings (`Bindings`), variables (`Variables`), and input/output schemas for enhanced type safety and developer experience.
+      ```typescript
+      type Bindings = {
+        API_KEY: string;
+        DB: D1Database; // Example Cloudflare binding
+      }
+      type Variables = {
+        userId?: string;
+      }
+
+      const app = new Hono<{ Bindings: Bindings, Variables: Variables }>();
+
+      app.use('*', async (c, next) => {
+        // c.env is typed as Bindings
+        // c.get/c.set use Variables types
+        await next();
+      });
+      ```
+
+  - id: hono-rpc
+    level: advice
+    message: |
+      **Consider RPC:** For tightly coupled frontend (like one built with Vite/React) and backend scenarios, evaluate Hono's RPC mode. It provides end-to-end type safety for API calls directly from the client using a lightweight client library (`hono/client`).
+
+  - id: hono-adapters-presets
+    level: advice
+    message: |
+      **Use Correct Adapters/Presets:** Ensure you are using the appropriate Hono adapter (`@hono/node-server`, `serve` for Bun/Deno, etc.) or preset (`hono/preset/vite-dev-server`) based on your runtime environment and development setup (e.g., integrating with Vite's dev server).

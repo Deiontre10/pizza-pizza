@@ -1,0 +1,143 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# .cursor/rules/supabase.mdc
+
+description: Supabase best practices for interacting with the platform using the supabase-js SDK.
+# Adjust the glob pattern to match where your Supabase client interactions occur.
+# Examples:
+# - src/lib/supabaseClient.ts (Client setup)
+# - src/hooks/useData.ts      (Custom hooks interacting with Supabase)
+# - src/api/**/*.ts           (Backend API routes using Supabase)
+# - src/**/*.(ts|tsx)         (If Supabase calls are spread throughout components/utils)
+globs:
+  - src/lib/supabase/**/*.ts # <-- Adjust this path!
+  - src/hooks/useSupabase*.ts # <-- Or this path!
+  - src/api/**/*.ts         # <-- Or this path!
+  - src/services/supabase/**/*.ts # <-- Or this path!
+
+rules:
+  - id: supabase-sdk-usage
+    level: advice
+    message: |
+      **Use Supabase SDK:** Utilize the official `supabase-js` SDK for all interactions (data fetching, auth, storage, functions). Avoid manual `Workspace` calls to the Supabase REST API endpoints where the SDK provides an abstraction.
+      ```typescript
+      import { createClient } from '@supabase/supabase-js';
+      // Ensure client is initialized correctly (ideally once)
+      const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!);
+
+      async function fetchData() {
+        const { data, error } = await supabase.from('profiles').select('*');
+        // ...
+      }
+      ```
+
+  - id: supabase-error-handling
+    level: error
+    message: |
+      **Implement Error Handling:** Always check for and handle the `error` object returned by Supabase SDK calls. Provide fallback states or user feedback based on errors.
+      ```typescript
+      const { data, error } = await supabase.from('posts').select('title').eq('id', postId).single();
+
+      if (error) {
+        console.error('Error fetching post:', error.message);
+        // Throw error, return null, set error state, etc.
+        return null;
+      }
+      // Use data safely here
+      console.log(data.title);
+      ```
+
+  - id: supabase-auth-features
+    level: advice
+    message: |
+      **Leverage Auth Features:** Use Supabase's built-in authentication methods (`signInWithPassword`, `signInWithOAuth`, `signUp`, `signOut`, `getSession`, `onAuthStateChange`, etc.). Do not attempt to roll your own authentication against the database.
+      ```typescript
+      // Sign up example
+      const { data, error } = await supabase.auth.signUp({
+        email: 'user@example.com',
+        password: 'password123',
+      });
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      ```
+
+  - id: supabase-rls
+    level: error
+    message: |
+      **Enable and Use RLS:** Row Level Security (RLS) is crucial for authorization. Ensure RLS is enabled on your tables and define appropriate policies in the Supabase dashboard or via migrations. **Do not rely solely on client-side checks for data security.** Your client-side code should assume RLS policies are enforced by the database.
+
+  - id: supabase-typed-client
+    level: advice
+    message: |
+      **Generate Types:** Generate TypeScript types from your database schema using `supabase gen types typescript > types/supabase.ts` (or similar). Use these types when creating the Supabase client for end-to-end type safety.
+      ```typescript
+      import { createClient } from '@supabase/supabase-js';
+      import type { Database } from './types/supabase'; // Import generated types
+
+      const supabase = createClient<Database>(/* URL, Key */);
+
+      // Now 'data' will be strongly typed based on your 'posts' table schema
+      const { data, error } = await supabase.from('posts').select('id, title, content').eq('id', 1).single();
+      ```
+
+  - id: supabase-selectivity
+    level: style
+    message: |
+      **Specific Selects:** Avoid `select('*')` when possible. Specify only the columns needed (`select('id, name, email')`) to reduce data transfer and improve performance.
+      ```typescript
+      // Good: Select specific columns
+      const { data, error } = await supabase.from('users').select('id, username, avatar_url');
+
+      // Avoid if possible: Selects all columns
+      // const { data, error } = await supabase.from('users').select('*');
+      ```
+
+  - id: supabase-single-modifier
+    level: style
+    message: |
+      **Use `.single()` / `.maybeSingle()`:** When fetching a single record by a unique key (like ID), use the `.single()` modifier. It returns the object directly (not an array) and errors if zero or multiple rows are found. Use `.maybeSingle()` if zero or one row is acceptable (returns object or null).
+      ```typescript
+      // Expect exactly one user
+      const { data: user, error } = await supabase.from('users').select('*').eq('id', userId).single();
+
+      // Expect zero or one user
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle();
+      ```
+
+  - id: supabase-server-side-keys
+    level: warning
+    message: |
+      **Handle Server Keys Securely:** When using Supabase in server-side code (e.g., Hono API routes, Node.js scripts), be extremely careful with the `service_role` key. It bypasses RLS. Prefer creating request-scoped clients authenticated as the user whenever possible, or use dedicated, secure database functions (`rpc()`). **Never expose the `service_role` key to the client-side.**
+
+  - id: supabase-realtime-cleanup
+    level: advice
+    message: |
+      **Manage Realtime Subscriptions:** If using Supabase Realtime, properly manage subscriptions. Subscribe when needed and ensure you unsubscribe (`supabase.removeChannel()` or `channel.unsubscribe()`) when the component unmounts or the subscription is no longer needed to prevent memory leaks and unnecessary connections.
+      ```typescript
+      // Example in a React component
+      useEffect(() => {
+        const channel = supabase.channel('public:posts')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, payload => {
+            console.log('Change received!', payload);
+          })
+          .subscribe();
+
+        return () => {
+          supabase.removeChannel(channel); // Cleanup on unmount
+        };
+      }, []);
+      ```
+
+  - id: supabase-caching-strategies
+    level: advice
+    message: |
+      **Implement Caching:** The `supabase-js` SDK itself does not provide aggressive client-side data caching. For improved performance and reduced reads, integrate with data-fetching libraries like TanStack Query (`@tanstack/react-query`) which offer caching, background refresh, and stale-while-revalidate features, or implement your own caching logic where appropriate.
+
+  - id: supabase-validation-prevention
+    level: advice
+    message: |
+      **Validate Data Before Sending:** Validate and sanitize user input in your application code (e.g., using libraries like Zod) *before* sending data to Supabase via `.insert()` or `.update()`. While database constraints and RLS provide security, client-side validation improves user experience and prevents obviously invalid data from being sent.
