@@ -1,203 +1,109 @@
-Welcome to your new TanStack app!
+# Pizza Shop
 
-# Getting Started
+A small React + Vite pizza storefront built with TanStack Router, Tailwind CSS, and Ox tooling.
 
-To run this application:
+## Features
 
-```bash
-bun install
-bun run start
-```
+- File-based routing with `src/routes`
+- Menu page with pizza cards, add-to-cart behavior, and a fixed cart summary
+- Landing page with a call to action
+- Contact page with form fields
+- Tailwind CSS styling
+- Vite development server and production build
 
-# Building For Production
+## Getting Started
 
-To build this application for production:
-
-```bash
-bun run build
-```
-
-## Testing
-
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+Install dependencies and start the dev server:
 
 ```bash
-bun run test
+npm install
+npm run start
 ```
 
-## Styling
+Open `http://localhost:3000` in your browser.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-## Linting & Formatting
-
-This project uses [Oxlint](https://oxc.rs/docs/guide/usage/lint.html) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatting.html) for linting and formatting. The following scripts are available:
+## Available Scripts
 
 ```bash
-bun run lint
-bun run format
-bun run check
+npm run start
+npm run build
+npm run serve
+npm run test
+npm run format
+npm run lint
+npm run check
 ```
+
+### Script details
+
+- `npm run start` — Launches Vite dev server on port `3000`
+- `npm run build` — Builds the app for production and runs TypeScript
+- `npm run serve` — Serves the production build locally
+- `npm run test` — Runs Vitest
+- `npm run format` — Formats code with `oxfmt`
+- `npm run lint` — Lints source files with `oxlint`
+- `npm run check` — Runs lint and format checks
+
+## Project Structure
+
+- `src/main.tsx` — App entry, router provider, and root rendering
+- `src/routeTree.gen.ts` — Generated route tree for file-based routing
+- `src/routes` — Route definitions
+  - `index.tsx` — Home page
+  - `menu.tsx` — Menu page
+  - `about.tsx` — About page
+  - `contact.tsx` — Contact page
+  - `__root.tsx` — Root layout and router devtools
+- `src/components` — Page components and UI widgets
+- `src/styles.css` — Global CSS
 
 ## Routing
 
-This project uses [TanStack Router](https://tanstack.com/router). The initial setup is a file based router. Which means that the routes are managed as files in `src/routes`.
+This project uses [TanStack Router](https://tanstack.com/router) with file-based routes in `src/routes`.
 
-### Adding A Route
+Routes available in this app:
 
-To add a new route to your application just add another a new file in the `./src/routes` directory.
+- `/` — Home page
+- `/menu` — Pizza menu and cart
+- `/about` — About page
+- `/contact` — Contact page
 
-TanStack will automatically generate the content of the route file for you.
+### Add a route
 
-Now that you have two routes you can use a `Link` component to navigate between them.
+Add a new file under `src/routes` and export `Route` using `createFileRoute`.
 
-### Adding Links
+### Internal links
 
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
+Use `<Link to="/path">...</Link>` from `@tanstack/react-router` for client-side navigation.
 
-```tsx
-import { Link } from '@tanstack/react-router'
-```
+## Styling
 
-Then anywhere in your JSX you can use it like so:
+This project uses Tailwind CSS for layout and styling.
 
-```tsx
-<Link to='/about'>About</Link>
-```
+## Testing
 
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you use the `<Outlet />` component.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { Outlet, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-
-import { Link } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  component: () => (
-    <>
-      <header>
-        <nav>
-          <Link to='/'>Home</Link>
-          <Link to='/about'>About</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <TanStackRouterDevtools />
-    </>
-  )
-})
-```
-
-The `<TanStackRouterDevtools />` component is not required so you can remove it if you don't want it in your layout.
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-const peopleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/people',
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json() as Promise<{
-      results: {
-        name: string
-      }[]
-    }>
-  },
-  component: () => {
-    const data = peopleRoute.useLoaderData()
-    return (
-      <ul>
-        {data.results.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    )
-  }
-})
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-### React-Query
-
-React-Query is an excellent addition or alternative to route loading and integrating it into you application is a breeze.
-
-First add your dependencies:
+This project uses [Vitest](https://vitest.dev/):
 
 ```bash
-bun install @tanstack/react-query @tanstack/react-query-devtools
+npm run test
 ```
 
-Next we'll need to create a query client and provider. We recommend putting those in `main.tsx`.
+## Linting & Formatting
 
-```tsx
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+This project uses [Oxlint](https://oxc.rs/docs/guide/usage/lint.html) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatting.html):
 
-// ...
-
-const queryClient = new QueryClient()
-
-// ...
-
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement)
-
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  )
-}
+```bash
+npm run lint
+npm run format
+npm run check
 ```
 
-You can also add TanStack Query Devtools to the root route (optional).
+## Notes
 
-```tsx
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+- The app is bootstrapped with Vite and modern React.
+- `src/routes/__root.tsx` contains the root layout and global route outlet.
+- `src/components/MenuPage.tsx` manages local cart state and renders pizza items.
 
-const rootRoute = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <ReactQueryDevtools buttonPosition='top-right' />
-      <TanStackRouterDevtools />
-    </>
-  )
-})
-```
-
-Now you can use `useQuery` to fetch your data.
-
-```tsx
-import { useQuery } from '@tanstack/react-query'
-
-import './App.css'
-
-function App() {
-  const { data } = useQuery({
-    queryKey: ['people'],
-    queryFn: () =>
-      fetch('https://swapi.dev/api/people')
-        .then((res) => res.json())
-        .then((data) => data.results as { name: string }[]),
-    initialData: []
-  })
 
   return (
     <div>
